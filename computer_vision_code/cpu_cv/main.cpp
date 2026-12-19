@@ -1,44 +1,13 @@
 #include "cpu_cv.h"
 
 int main() {
-    std::vector<std::string> object_classes = { "plane",
-    "ship",
-    "storage tank",
-    "baseball diamond",
-    "tennis court",
-    "basketball court",
-    "ground track field",
-    "harbor",
-    "bridge",
-    "large vehicle",
-    "small vehicle",
-    "helicopter",
-    "roundabout",
-    "soccer ball field",
-    "swimming pool" };
-    main_cv_class *model = new obb_cv("yolov8n-obb.onnx", object_classes, 1024, 1, 20, 21504, 0.70);
-
+    std::vector<std::string> object_classes = { "person", "bicycle", "car", "motorbike", "aeroplane", "bus", "train", "truck", "boat", "traffic light", "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "sofa", "pottedplant", "bed", "diningtable", "toilet", "tvmonitor", "laptop", "mouse", "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors", "teddy bear", "hair drier", "toothbrush" };
     
-    for(int i = 0; i < 10000; i++) {
-        cv::Mat frame = cv::imread("boat.jpg");
-        if(frame.empty()) {
-            std::cout << "failed\n";
-            return 0;
-        }
-        std::vector<detection_result> result = model->postprocess(model->inference(model->preprocess(frame)), false);
-        for(detection_result detected : result) {
-            cv::RotatedRect rRect = cv::RotatedRect(cv::Point2f((detected.box.x + detected.box.width / 2), (detected.box.y + detected.box.height / 2)), cv::Size2f(detected.box.width, detected.box.height), detected.angle);
+    segmentation_cv *model = new segmentation_cv("../../../../yolov8n-seg.onnx", object_classes, 640, 1, 300, 38, 0.60, false);
 
-            cv::Point2f vertices[4];
-            rRect.points(vertices);
-            for (int i = 0; i < 4; i++)
-                cv::line(frame, vertices[i], vertices[(i+1)%4], cv::Scalar(0,255,0), 2);
-            std::cout << "object: " << detected.object_class << ", " << "conf: " << detected.confidence << " offset: " << detected.offset << "\n";
-        }
+    cv::Mat frame = cv::imread("../../../tests/test_data/dog_img.jpg");
 
-        cv::imshow("test", frame);
-        cv::waitKey(100);
-    }
+    model->test("../../../tests/test_data/dog_img.jpg");
 
     delete model;
     return 0;

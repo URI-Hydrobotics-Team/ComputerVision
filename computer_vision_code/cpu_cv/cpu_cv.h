@@ -40,7 +40,7 @@ class main_cv_class  {
 // default object detection model
 class default_cv : public main_cv_class {
     public:
-        default_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms = false);        
+        default_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms = false);        
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;
@@ -54,7 +54,7 @@ class default_cv : public main_cv_class {
 
 class obb_cv : public main_cv_class {
     public:
-        obb_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms = false);        
+        obb_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms = false);        
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;
@@ -68,7 +68,7 @@ class obb_cv : public main_cv_class {
 
 class segmentation_cv : public main_cv_class {
     public:
-        segmentation_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms = false);        
+        segmentation_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms = false);        
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;

@@ -20,15 +20,12 @@ detection_result::detection_result(cv::Point offset,
     this->masks = masks;
 }
 
-default_cv::default_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms) {
+default_cv::default_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms) {
     // Load the model
     model = cv::dnn::readNetFromONNX(model_path);
 
     // image size
     this->input_size = input_size;
-    this->output_channel = output_channel;
-    this->output_dim1 = output_dim1;
-    this->output_dim2 = output_dim2;
     this->object_classes = object_classes;
     this->nms = nms;
     threshold = conf_threshold;
@@ -208,15 +205,12 @@ void default_cv::test(std::string frame_path, int camera_index, std::string vide
     }
 }
 
-obb_cv::obb_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms) {
+obb_cv::obb_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms) {
     // Load the model
     model = cv::dnn::readNetFromONNX(model_path);
 
     // image size
     this->input_size = input_size;
-    this->output_channel = output_channel;
-    this->output_dim1 = output_dim1;
-    this->output_dim2 = output_dim2;
     this->object_classes = object_classes;
     this->nms = nms;
     threshold = conf_threshold;
@@ -416,7 +410,7 @@ void obb_cv::test(std::string frame_path, int camera_index, std::string video_li
     }
 }
 
-segmentation_cv::segmentation_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms) {
+segmentation_cv::segmentation_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, float conf_threshold, bool nms) {
     // Load the model
     model = cv::dnn::readNetFromONNX(model_path);
 

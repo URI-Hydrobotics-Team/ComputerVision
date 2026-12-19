@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 
-add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
-add_link_options(-fsanitize=address,undefined)
+# add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+# add_link_options(-fsanitize=address,undefined)
 
 # Find OpenCV and TensorRT
 set(OpenCV_DIR "/opt/opencv5/lib/cmake/opencv5")

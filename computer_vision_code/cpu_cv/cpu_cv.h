@@ -28,7 +28,7 @@ class main_cv_class  {
         virtual cv::Mat preprocess(cv::Mat frame) = 0;
         virtual std::vector<cv::Mat> inference(cv::Mat blob) = 0;
         virtual std::vector<detection_result> postprocess(std::vector<cv::Mat> result) = 0;
-        virtual void test(cv::Mat frame = cv::Mat{}, int camera_index = -1, std::string video_link = "") = 0;
+        virtual void test(std::string frame_path = "", int camera_index = -1, std::string video_link = "") = 0;
         virtual ~main_cv_class() = default;
     
     protected:
@@ -44,6 +44,7 @@ class default_cv : public main_cv_class {
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;
+        void test(std::string frame_path = "", int camera_index = -1, std::string video_link = "") override;
     private:
         int input_size, output_channel, output_dim1, output_dim2;
         float threshold;
@@ -57,6 +58,7 @@ class obb_cv : public main_cv_class {
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;
+        void test(std::string frame_path = "", int camera_index = -1, std::string video_link = "") override;
     private:
         int input_size, output_channel, output_dim1, output_dim2;
         float threshold;
@@ -70,7 +72,7 @@ class segmentation_cv : public main_cv_class {
         cv::Mat preprocess(cv::Mat frame) override;
         std::vector<cv::Mat> inference(cv::Mat blob) override;
         std::vector<detection_result> postprocess(std::vector<cv::Mat> result) override;
-        void test(std::string frame_path = "", int camera_index = -1, std::string video_link = "");
+        void test(std::string frame_path = "", int camera_index = -1, std::string video_link = "") override;
     private:
         int input_size, output_channel, output_dim1, output_dim2;
         float threshold;

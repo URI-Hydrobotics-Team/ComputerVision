@@ -144,6 +144,70 @@ std::vector<detection_result> default_cv::postprocess(std::vector<cv::Mat> resul
     return final_result;
 }
 
+void default_cv::test(std::string frame_path, int camera_index, std::string video_link) {
+    if(frame_path.empty() && camera_index < 0 && video_link.empty()) {
+        std::cout << "Ensure you are passing in at least a frame path, or a video path or a camera index to use\n";
+        exit(EXIT_FAILURE);
+    }
+
+    if(!frame_path.empty()) {
+        // get frame from path
+        cv::Mat frame = cv::imread(frame_path);
+        
+        if(frame.empty()) {
+            std::cerr << "frame is empty\n";
+            return;
+        }
+
+        // get model result
+        std::vector<detection_result> result = postprocess(inference(preprocess(frame)));
+        for(detection_result detected : result) {
+            // draw box
+            cv::rectangle(frame, detected.box, (0, 255, 0));
+            std::cout << "object: " << detected.object_class << ", " << "conf: " << detected.confidence << " offset: " << detected.offset << "\n";
+        }
+
+        // display labeled image
+        cv::imshow("test", frame);
+        cv::waitKey(0);
+    } else {
+        cv::VideoCapture cap;
+
+        if(camera_index != -1) {
+            cap = cv::VideoCapture(camera_index);
+        } else {
+            cap = cv::VideoCapture(video_link);
+        }
+
+        if(!cap.isOpened()) {
+            std::cerr << "Cannot open camera\n";
+            return;
+        }
+
+        while(true) {
+            cv::Mat frame;
+            cap.read(frame);
+
+            if(frame.empty()) {
+                std::cerr << "Empty frame\n";
+                return;
+            }
+
+            // get model result
+            std::vector<detection_result> result = postprocess(inference(preprocess(frame)));
+            for(detection_result detected : result) {
+                // draw box
+                cv::rectangle(frame, detected.box, (0, 255, 0));
+                std::cout << "object: " << detected.object_class << ", " << "conf: " << detected.confidence << " offset: " << detected.offset << "\n";
+            }
+
+            // display labeled image
+            cv::imshow("test", frame);
+            cv::waitKey(33);
+        }
+    }
+}
+
 obb_cv::obb_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms) {
     // Load the model
     model = cv::dnn::readNetFromONNX(model_path);
@@ -278,6 +342,80 @@ std::vector<detection_result> obb_cv::postprocess(std::vector<cv::Mat> result) {
     return final_result;
 }
 
+void obb_cv::test(std::string frame_path, int camera_index, std::string video_link) {
+    if(frame_path.empty() && camera_index < 0 && video_link.empty()) {
+        std::cout << "Ensure you are passing in at least a frame path, or a video path or a camera index to use\n";
+        exit(EXIT_FAILURE);
+    }
+
+    if(!frame_path.empty()) {
+        // get frame from path
+        cv::Mat frame = cv::imread(frame_path);
+        
+        if(frame.empty()) {
+            std::cerr << "frame is empty\n";
+            return;
+        }
+
+        // get model result
+        std::vector<detection_result> result = postprocess(inference(preprocess(frame)));
+        for(detection_result detected : result) {
+            cv::RotatedRect rRect = detected.rotated_box;
+
+            cv::Point2f vertices[4];
+            rRect.points(vertices);
+            for (int i = 0; i < 4; i++)
+                cv::line(frame, vertices[i], vertices[(i+1)%4], cv::Scalar(0,255,0), 2);
+
+            std::cout << "object: " << detected.object_class << ", " << "conf: " << detected.confidence << " offset: " << detected.offset << "\n";
+        }
+
+        // display labeled image
+        cv::imshow("test", frame);
+        cv::waitKey(0);
+    } else {
+        cv::VideoCapture cap;
+
+        if(camera_index != -1) {
+            cap = cv::VideoCapture(camera_index);
+        } else {
+            cap = cv::VideoCapture(video_link);
+        }
+
+        if(!cap.isOpened()) {
+            std::cerr << "Cannot open camera\n";
+            return;
+        }
+
+        while(true) {
+            cv::Mat frame;
+            cap.read(frame);
+
+            if(frame.empty()) {
+                std::cerr << "Empty frame\n";
+                return;
+            }
+
+            // get model result
+            std::vector<detection_result> result = postprocess(inference(preprocess(frame)));
+            for(detection_result detected : result) {
+                cv::RotatedRect rRect = detected.rotated_box;
+
+                cv::Point2f vertices[4];
+                rRect.points(vertices);
+                for (int i = 0; i < 4; i++)
+                    cv::line(frame, vertices[i], vertices[(i+1)%4], cv::Scalar(0,255,0), 2);
+
+                std::cout << "object: " << detected.object_class << ", " << "conf: " << detected.confidence << " offset: " << detected.offset << "\n";
+            }
+
+            // display labeled image
+            cv::imshow("test", frame);
+            cv::waitKey(33);
+        }
+    }
+}
+
 segmentation_cv::segmentation_cv(std::string model_path, std::vector<std::string> object_classes, int input_size, int output_channel, int output_dim1, int output_dim2, float conf_threshold, bool nms) {
     // Load the model
     model = cv::dnn::readNetFromONNX(model_path);
@@ -366,8 +504,8 @@ std::vector<detection_result> segmentation_cv::postprocess(std::vector<cv::Mat> 
 
             // NOTE: no need to apply sigmoid for now (helps reduce compute)
             // can be apply later if needed
-            // cv::exp(-final_mask, final_mask);
-            // final_mask = 1.0 / (1.0 + final_mask);
+            cv::exp(-final_mask, final_mask);
+            final_mask = 1.0 / (1.0 + final_mask);
 
             final_result.push_back(detection_result(cv::Point((final_bounds.x + final_bounds.width / 2) - center_x, center_y - (final_bounds.y + final_bounds.height / 2)), cur_conf, object_classes[cur_row_ptr[5]], 0, timestamp, final_bounds, cv::RotatedRect{}, final_mask));
         } 
@@ -419,8 +557,10 @@ std::vector<detection_result> segmentation_cv::postprocess(std::vector<cv::Mat> 
 
                 // sigmoid to final mask to meaningful probabilities
                 // instead of raw model output
-                // cv::exp(-final_mask, final_mask);
-                // final_mask = 1.0 / (1.0 + final_mask);
+                cv::exp(-final_mask, final_mask);
+                final_mask = 1.0 / (1.0 + final_mask);
+
+                // cv::threshold(final_mask, final_mask, 0.5, 1.0, cv::THRESH_TOZERO);
 
                 bounding_box.push_back(final_bounds);
                 confidence.push_back(max_conf);
@@ -465,8 +605,8 @@ void segmentation_cv::test(std::string frame_path, int camera_index, std::string
             std::vector<detection_result> results = postprocess(inference(preprocess(frame)));
 
             for(detection_result result : results) {
-                std::cout << "Object: " << result.object_class << "\n";
                 cv::Mat mask_vis;
+
                 // normalize mask to grayscale 
                 cv::normalize(result.masks, mask_vis, 0, 255, cv::NORM_MINMAX, CV_8U);
                 // visualize the grayscale mask produced by model by producing an image of the mask
@@ -496,10 +636,11 @@ void segmentation_cv::test(std::string frame_path, int camera_index, std::string
                 binary_mask.convertTo(final_mask, CV_8UC1);
 
                 cv::bitwise_or(temp_overlay, final_mask, temp_overlay);
+                std::cout << "object: " << result.object_class << ", " << "conf: " << result.confidence << " offset: " << result.offset << "\n";
             }
         } else {
-            std::cout << "Frame cannot be read or is empty!\n";
-            exit(EXIT_FAILURE);
+            std::cerr << "Frame cannot be read or is empty!\n";
+            return;
         }
 
         cv::Mat temp_frame = frame.clone();
@@ -513,5 +654,78 @@ void segmentation_cv::test(std::string frame_path, int camera_index, std::string
 
         cv::imshow("Test", temp_frame);
         cv::waitKey(0);
+    } else {
+        cv::VideoCapture cap;
+
+        if(camera_index != -1) {
+            cap = cv::VideoCapture(camera_index);
+        } else {
+            cap = cv::VideoCapture(video_link);
+        }
+
+        if(!cap.isOpened()) {
+            std::cerr << "Cannot open camera\n";
+            return;
+        }
+
+        while(true) {
+            cv::Mat frame;
+            
+            cap.read(frame);
+            cv::Mat temp_overlay(frame.size(), CV_8UC1, cv::Scalar(0));
+
+            if(frame.empty()) {
+                std::cerr << "Empty frame\n";
+                return;
+            }
+
+            // get model result
+            std::vector<detection_result> results = postprocess(inference(preprocess(frame)));
+
+            for(detection_result result : results) {
+                cv::Mat mask_vis;
+                
+                // normalize mask to grayscale 
+                cv::normalize(result.masks, mask_vis, 0, 255, cv::NORM_MINMAX, CV_8U);
+                // visualize the grayscale mask produced by model by producing an image of the mask
+                cv::imwrite("raw_mask_test.png", mask_vis);
+                // draw the bounding box
+                cv::rectangle(frame, result.box, (0, 255, 0), 3);
+
+                // resize the mask to fit the original frame dimension
+                cv::Mat temp;
+                cv::resize(result.masks, temp, cv::Size(input_size, input_size), (0, 0), (0, 0), cv::INTER_LINEAR);
+                float scale = std::min(float(input_size) / frame.cols, float(input_size) / frame.rows);
+
+                int new_w = frame.cols * scale, new_h = frame.rows * scale;
+
+                int left = std::floor((input_size - new_w) / 2), top = std::floor((input_size - new_h) / 2);
+                cv::Rect temp_crop(left, top, new_w, new_h);
+
+                cv::Mat new_mask = temp(temp_crop);
+                cv::Mat resized_mask;
+                cv::resize(new_mask, resized_mask, cv::Size(frame.cols, frame.rows), (0, 0), (0, 0), cv::INTER_LINEAR);
+                cv::Mat binary_mask;
+                cv::threshold(resized_mask, binary_mask, 0.5, 255, cv::THRESH_BINARY);
+                cv::Mat final_mask;
+                binary_mask.convertTo(final_mask, CV_8UC1);
+
+                cv::bitwise_or(temp_overlay, final_mask, temp_overlay);
+                std::cout << "object: " << result.object_class << ", " << "conf: " << result.confidence << " offset: " << result.offset << "\n";
+            }
+
+            cv::Mat temp_frame = frame.clone();
+
+            // color of the mask
+            cv::Mat colors(frame.size(), CV_8UC3, cv::Scalar(66, 212, 244));
+
+            cv::Mat blended;
+            cv::addWeighted(frame, 0.5, colors, 0.5, 0.0, blended);
+            blended.copyTo(temp_frame, temp_overlay);
+
+            // display labeled image
+            cv::imshow("test", temp_frame);
+            cv::waitKey(33);
+        }
     }
 }

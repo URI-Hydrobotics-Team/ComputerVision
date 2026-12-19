@@ -28,7 +28,7 @@ class main_cv_class  {
         virtual cv::Mat preprocess(cv::Mat frame) = 0;
         virtual std::vector<cv::Mat> inference(cv::Mat blob) = 0;
         virtual std::vector<detection_result> postprocess(std::vector<cv::Mat> result) = 0;
-        // virtual void test(cv::Mat frame = cv::Mat{}, int camera_index = -1, std::string video_link = "") = 0;
+        virtual void test(cv::Mat frame = cv::Mat{}, int camera_index = -1, std::string video_link = "") = 0;
         virtual ~main_cv_class() = default;
     
     protected:
